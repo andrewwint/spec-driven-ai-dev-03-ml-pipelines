@@ -1,0 +1,86 @@
+# Feature Schema for Fraud Detection Model
+# Used for input validation in API (Course 4)
+
+version: "1.0"
+model: fraud_classifier_v1
+
+features:
+  amount:
+    type: float
+    required: true
+    min: 0
+    max: 1000000
+    description: Transaction amount in USD
+    preprocessing: StandardScaler
+    
+  merchant_category:
+    type: string
+    required: true
+    enum:
+      - retail
+      - dining
+      - travel
+      - entertainment
+      - other
+    description: Merchant category
+    preprocessing: OneHotEncoder (drop='first')
+    
+  hour:
+    type: integer
+    required: true
+    min: 0
+    max: 23
+    description: Hour of transaction (24-hour format)
+    preprocessing: StandardScaler
+    
+  is_international:
+    type: boolean
+    required: true
+    description: Whether transaction is international
+    preprocessing: passthrough (converted to int)
+
+preprocessing_pipeline:
+  order:
+    - numeric: [amount, hour]
+    - categorical: [merchant_category]
+    - passthrough: [is_international]
+  
+  transformers:
+    numeric:
+      type: StandardScaler
+      fit_on: training_data_only
+      
+    categorical:
+      type: OneHotEncoder
+      params:
+        drop: first
+        sparse_output: false
+      fit_on: training_data_only
+
+output:
+  prediction:
+    type: integer
+    values: [0, 1]
+    description: 0=legitimate, 1=fraud
+    
+  probability:
+    type: float
+    min: 0.0
+    max: 1.0
+    description: Probability of fraud
+
+validation_rules:
+  - name: amount_positive
+    field: amount
+    rule: "value >= 0"
+    error: "Amount must be non-negative"
+    
+  - name: hour_valid
+    field: hour
+    rule: "0 <= value <= 23"
+    error: "Hour must be 0-23"
+    
+  - name: category_valid
+    field: merchant_category
+    rule: "value in enum"
+    error: "Invalid merchant category"

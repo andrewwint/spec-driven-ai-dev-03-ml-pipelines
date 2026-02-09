@@ -1,0 +1,175 @@
+openapi: 3.0.0
+info:
+  title: Fraud Detection API
+  version: 1.0.0
+  description: |
+    Real-time fraud scoring for transactions.
+    
+    **Model:** fraud_classifier_v1 (Random Forest)
+    **Last evaluated:** 2025-02-01
+    **Performance:** F1 = 0.71, Recall = 0.68, Precision = 0.75
+
+servers:
+  - url: http://localhost:5000
+    description: Local development
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+                  model_version:
+                    type: string
+                    example: fraud_classifier_v1
+
+  /predict:
+    post:
+      summary: Score a transaction for fraud
+      description: |
+        Returns fraud prediction and probability score.
+        
+        **Latency:** p95 < 100ms
+        **Rate limit:** 1000 requests/minute
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PredictionRequest'
+            example:
+              amount: 150.00
+              merchant_category: retail
+              hour: 14
+              is_international: false
+      responses:
+        '200':
+          description: Prediction result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PredictionResponse'
+              example:
+                prediction: 0
+                probability: 0.12
+                model_version: fraud_classifier_v1
+                request_id: req_abc123
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+
+  /predict/batch:
+    post:
+      summary: Score multiple transactions
+      description: |
+        Batch prediction for up to 100 transactions.
+        
+        **Latency:** p95 < 500ms for 100 transactions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                transactions:
+                  type: array
+                  maxItems: 100
+                  items:
+                    $ref: '#/components/schemas/PredictionRequest'
+      responses:
+        '200':
+          description: Batch prediction results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  predictions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PredictionResponse'
+
+components:
+  schemas:
+    PredictionRequest:
+      type: object
+      required:
+        - amount
+        - merchant_category
+        - hour
+        - is_international
+      properties:
+        amount:
+          type: number
+          format: float
+          minimum: 0
+          description: Transaction amount in USD
+          example: 150.00
+        merchant_category:
+          type: string
+          enum:
+            - retail
+            - dining
+            - travel
+            - entertainment
+            - other
+          description: Merchant category
+          example: retail
+        hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+          description: Hour of transaction (24-hour format)
+          example: 14
+        is_international:
+          type: boolean
+          description: Whether transaction is international
+          example: false
+
+    PredictionResponse:
+      type: object
+      properties:
+        prediction:
+          type: integer
+          enum: [0, 1]
+          description: 0 = legitimate, 1 = fraud
+        probability:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          description: Probability of fraud (0.0 to 1.0)
+        model_version:
+          type: string
+          description: Model version used for prediction
+        request_id:
+          type: string
+          description: Unique request identifier for tracking
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error type
+        message:
+          type: string
+          description: Human-readable error message
+        details:
+          type: object
+          description: Additional error details
