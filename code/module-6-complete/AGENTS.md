@@ -1,7 +1,8 @@
 # AGENTS.md
 
 > Human-readable documentation of the AI agents in this project.
-> For agent definitions, see `.github/agents/*.agent.md`
+> For agent definitions, see `.github/agents/*.agent.md` (legacy format)
+> For skill definitions, see `skills/*/SKILL.md` (AgentSkills.io format)
 
 ---
 
@@ -98,6 +99,25 @@ Record in HISTORY.md
 | Feature patterns | `docs/patterns/feature-patterns.md` |
 | Prior experiments | `experiments/*.md` |
 | API handoff | `docs/api-contract.yaml` |
+| Skills (new format) | `skills/*/SKILL.md` |
+
+---
+
+## Skills (AgentSkills.io Format)
+
+All agents have been converted to the AgentSkills.io format. Each skill is located in `skills/{skill-name}/` with:
+
+- `SKILL.md` — Main skill definition with YAML frontmatter and markdown body
+- `references/` — Checklists, templates, and guidelines
+- `scripts/` — Deterministic scripts (reserved for future use)
+
+| Skill | Type | Path |
+|-------|------|------|
+| ml-advisor | Advisor | `skills/ml-advisor/SKILL.md` |
+| feature-engineer | Doer | `skills/feature-engineer/SKILL.md` |
+| model-trainer | Doer | `skills/model-trainer/SKILL.md` |
+| evaluator | Gate | `skills/evaluator/SKILL.md` |
+| reviewer | Gate | `skills/reviewer/SKILL.md` |
 
 ---
 
